@@ -1,0 +1,18 @@
+R_DEF: Internal format may change without notice
+local
+drawable bg_input
+drawable bg_kaal
+drawable bg_send
+drawable bg_user
+id chatRecycler
+id emailBox
+id inputBox
+id loginBtn
+id micBtn
+id msgText
+id passBox
+id sendBtn
+layout activity_login
+layout activity_main
+layout item_chat
+style Theme.AppCompat.Light.NoActionBar
