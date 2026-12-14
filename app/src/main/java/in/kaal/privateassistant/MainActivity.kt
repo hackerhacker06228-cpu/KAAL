@@ -9,8 +9,10 @@ import android.widget.ImageButton
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
@@ -31,23 +33,29 @@ class MainActivity : AppCompatActivity() {
 
     private fun askForKey() {
         val input = EditText(this)
-        input.hint = "यहाँ अपनी Key Paste करो भाई"
+        input.hint = "Yaha apni Key Paste karo bhai"
         AlertDialog.Builder(this)
-            .setTitle("KAAL - Key डालो")
-            .setMessage("OpenRouter से जो Key कॉपी की है, यहाँ Paste करो। एक बार डालनी है, फिर हमेशा याद रहेगी।")
+            .setTitle("KAAL - Key Daalo")
+            .setMessage("OpenRouter se jo Key copy ki hai, yaha Paste karo.")
             .setView(input)
             .setCancelable(false)
             .setPositiveButton("SAVE KARO") { _, _ ->
                 val key = input.text.toString().trim()
                 if (key.isNotEmpty()) {
                     saveApiKey(key)
-                    Toast.makeText(this, "Key सेव हो गई भाई, अब काल चलेगा!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Key save ho gayi bhai!", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this, "Key खाली है भाई, फिर से डालो", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Key khali hai bhai", Toast.LENGTH_SHORT).show()
                     askForKey()
                 }
             }
             .show()
+    }
+
+    private fun addMsg(text: String, isUser: Boolean) {
+        chatList.add(ChatMsg(text, isUser))
+        adapter.notifyItemInserted(chatList.size - 1)
+        findViewById<RecyclerView>(R.id.chatRecycler).scrollToPosition(chatList.size - 1)
     }
 
     private val voiceLauncher = registerForActivityResult(
@@ -73,21 +81,40 @@ class MainActivity : AppCompatActivity() {
         recycler.layoutManager = LinearLayoutManager(this)
         recycler.adapter = adapter
 
-        // अगर Key नहीं है तो माँगो, अगर है तो मत माँगो
         if (getApiKey().isEmpty()) {
             askForKey()
         }
 
-        addMsg("नमस्ते! मैं काल हूँ, बोलो भाई क्या मदद करूँ?", false)
+        addMsg("Namaste! Main KAAL hoon, bolo bhai kya madad karu?", false)
 
         sendBtn.setOnClickListener {
             val text = inputBox.text.toString().trim()
             if (text.isNotEmpty()) {
                 val key = getApiKey()
                 if (key.isEmpty()) {
-                    Toast.makeText(this, "पहले Key डालो भाई", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Pehle Key daalo bhai", Toast.LENGTH_SHORT).show()
                     askForKey()
                     return@setOnClickListener
                 }
                 addMsg(text, true)
-                input
+                inputBox.setText("")
+                lifecycleScope.launch {
+                    val reply = client.ask(key, text)
+                    addMsg(reply, false)
+                }
+            }
+        }
+
+        micBtn.setOnClickListener {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Bolo bhai...")
+            try {
+                voiceLauncher.launch(intent)
+            } catch (e: Exception) {
+                Toast.makeText(this, "Voice nahi chala bhai", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}

@@ -4,7 +4,7 @@
     <application
         android:allowBackup="true"
         android:label="KAAL"
-        android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+        android:theme="@style/Theme.KAAL">
         <activity
             android:name=".LoginActivity"
             android:exported="true">
